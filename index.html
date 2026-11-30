@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121412">
+<title>My Goals</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #121412; --card: #1b1e1b; --card2: #232723; --ink: #ecebe6; --mute: #a3a39b; --dim: #6f6f68;
+  --line: #2c302c; --bar: #2f3530; --warn: #e8b26a; --on: #10201a;
+  --health: #7cc4a4; --art: #e8a25c; --content: #e48bb0; --work: #7fb2e8;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body.sheet-open { overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+main { max-width: 480px; margin: 0 auto; padding: 22px 16px 100px; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+header h1 { font-size: 26px; margin: 0; font-weight: 700; }
+header .date { color: var(--mute); font-size: 14px; }
+.pill { font-size: 13px; color: var(--mute); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.daynav { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.daynav .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 20px; flex: none; }
+.daynav .arrow:disabled { opacity: .35; cursor: default; }
+.daynav input { flex: 1; min-width: 0; min-height: 44px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; color: var(--ink); color-scheme: dark; }
+.daynav .back { min-height: 44px; border-radius: 12px; border: 1px solid var(--health); background: none; color: var(--health); padding: 0 12px; flex: none; }
+.pastnote { font-size: 13px; color: var(--warn); margin-top: 8px; }
+.set h2 { font-size: 16px; margin: 0; }
+.set p { margin: 0; font-size: 14px; color: var(--mute); }
+.set .big-btn { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--ink); width: 100%; }
+.set .big-btn.primary { background: var(--health); border-color: var(--health); color: var(--on); font-weight: 600; }
+.set .big-btn.danger { border-color: var(--warn); color: var(--warn); }
+.msg { font-size: 14px; border-radius: 10px; padding: 8px 10px; background: var(--card2); }
+.msg.ok { color: var(--health); }
+.msg.bad { color: var(--warn); }
+.msg:empty { display: none; }
+.notice { background: var(--card2); border: 1px solid var(--warn); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 14px; }
+.empty { text-align: center; color: var(--mute); padding: 48px 16px; }
+.empty .big { font-size: 18px; color: var(--ink); margin-bottom: 6px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.summary { flex-direction: row; justify-content: space-between; padding: 14px 6px; }
+.ring { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; text-align: center; }
+.ring .l { font-size: 12px; font-weight: 600; }
+.ring .v { font-size: 11px; color: var(--mute); white-space: nowrap; }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -6px 0; }
+.head .name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.head .right { display: flex; align-items: center; gap: 10px; }
+.done-tag { font-size: 13px; font-weight: 600; color: var(--c); }
+.plus { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--c); font-size: 22px; line-height: 1; }
+
+.ticks { display: flex; gap: 8px; }
+.tick { flex: 1; min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); font-size: 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; }
+.tick[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: var(--on); font-weight: 600; }
+
+.stat { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.stat b { font-size: 18px; }
+.stat .m { color: var(--mute); }
+.days { display: flex; gap: 8px; margin-top: 8px; }
+.day { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); color: var(--dim);
+  font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.day.y { background: var(--c); border-color: var(--c); color: var(--on); }
+.day.n { background: var(--card2); color: var(--mute); }
+.day { background: none; padding: 0; }
+button.day { cursor: pointer; }
+.day.sel { outline: 2px solid var(--ink); outline-offset: 2px; }
+.day.future { opacity: .6; }
+.track { height: 8px; background: var(--bar); border-radius: 4px; overflow: hidden; }
+.fill { height: 100%; background: var(--c); border-radius: 4px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.toggle { min-height: 36px; border: 0; background: none; color: var(--mute); font-size: 13px; padding: 0 4px; white-space: nowrap; }
+
+.note { display: flex; align-items: flex-start; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.note .say { flex: 1; min-width: 0; font-size: 14px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note .say .lbl { display: block; font-size: 12px; color: var(--mute); }
+.note-add { align-self: flex-start; min-height: 36px; border: 0; background: none; color: var(--mute); font-size: 13px; padding: 0 2px; }
+.note-edit { min-height: 36px; border: 0; background: none; color: var(--c); font-size: 13px; flex: none; }
+.sheet textarea { width: 100%; min-height: 110px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--ink); font: inherit; resize: vertical; }
+.count { font-size: 12px; color: var(--mute); text-align: right; }
+.streak { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.streak:first-of-type { border-top: 0; }
+.streak .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.streak .nm { flex: 1; font-size: 14px; }
+.streak .cur { font-size: 18px; font-weight: 700; }
+.streak .cur small { font-size: 13px; font-weight: 400; color: var(--mute); }
+.streak .best { font-size: 12px; color: var(--mute); width: 64px; text-align: right; }
+.sub { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 6px 0 0; }
+.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.grid th { font-size: 11px; font-weight: 500; color: var(--mute); padding: 0 0 6px; }
+.grid th.rowh { text-align: left; font-size: 13px; color: var(--ink); width: 58px; padding: 0; font-weight: 400; }
+.grid td { text-align: center; padding: 3px 0; }
+.cell { width: 30px; height: 30px; border-radius: 8px; border: 0; padding: 0; position: relative; overflow: hidden;
+  background: var(--card2); color: var(--on); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.cell .lvl { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c); opacity: .45; }
+.cell.done { background: var(--c); }
+.cell span { position: relative; }
+.grid .tot td { font-size: 12px; color: var(--mute); padding-top: 6px; }
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; position: relative; padding-top: 8px; border-bottom: 1px solid var(--line); }
+.chart .goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--mute); }
+.chart .goal span { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--mute); background: var(--card); padding-left: 4px; }
+.bcol { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; border: 0; background: none; padding: 0; }
+.bcol .b { width: 70%; max-width: 26px; background: var(--work); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bcol.sel .b { outline: 2px solid var(--ink); outline-offset: 2px; }
+.blabels { display: flex; gap: 6px; }
+.blabels span { flex: 1; text-align: center; font-size: 11px; color: var(--mute); }
+.readout { font-size: 14px; min-height: 20px; }
+.wk { display: flex; align-items: center; gap: 8px; }
+.wk .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); font-size: 20px; flex: none; }
+.wk .arrow:disabled { opacity: .35; cursor: default; }
+.wk .lbl { flex: 1; text-align: center; font-size: 15px; font-weight: 600; }
+.sumrow { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 6px 0; }
+.sumrow .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; border: 1px solid var(--line); color: var(--mute); }
+.sumrow .ic.ok { background: var(--c); border-color: var(--c); color: var(--on); }
+.sumrow .nm { flex: 1; }
+.sumrow .v { color: var(--mute); }
+.rv { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+.rv .q { font-size: 12px; color: var(--mute); }
+.rv .a { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.big-btn { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--ink); width: 100%; }
+.big-btn.primary { background: var(--health); border-color: var(--health); color: var(--on); font-weight: 600; }
+.prompt { border-color: var(--health); }
+.prompt p { margin: 0; font-size: 14px; color: var(--mute); }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-top: 14px; }
+.seg button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--mute); font-size: 14px; }
+.seg button[aria-pressed="true"] { background: var(--card2); color: var(--ink); border-color: var(--line); }
+.wknav { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.wknav .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 20px; flex: none; }
+.wknav .arrow:disabled { opacity: .35; cursor: default; }
+.wknav .mid { flex: 1; text-align: center; }
+.wknav .mid b { display: block; font-size: 15px; }
+.wknav .mid span { font-size: 12px; color: var(--mute); }
+.score { flex-direction: row; align-items: center; gap: 16px; }
+.score .txt { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--mute); min-width: 0; }
+.score .txt b { font-size: 17px; color: var(--ink); }
+.gbar { display: flex; flex-direction: column; gap: 6px; }
+.gbar .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.gbar .top .v { color: var(--mute); white-space: nowrap; }
+.gbar .top .v b { color: var(--c); }
+.gbar .tr { height: 10px; border-radius: 5px; background: var(--bar); overflow: hidden; }
+.gbar .fl { height: 10px; border-radius: 5px; background: var(--c); }
+.heat { display: grid; grid-template-columns: 74px repeat(7, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.heat .h { font-size: 11px; color: var(--mute); text-align: center; }
+.heat .r { font-size: 13px; }
+.heat .c { height: 26px; border-radius: 6px; border: 0; padding: 0; background: var(--card2); position: relative; overflow: hidden; }
+.heat .c .f { position: absolute; inset: 0; background: var(--c); }
+.heat .c.fut { opacity: .35; }
+.heat .c.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.hint { font-size: 12px; color: var(--mute); }
+.vbars { display: flex; align-items: flex-end; gap: 6px; position: relative; border-bottom: 1px solid var(--line); }
+.vbars .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; border: 0; background: none; padding: 0; color: var(--mute); font-size: 11px; }
+.vbars .bb { width: 70%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--c); }
+.vbars .col.cur .bb { opacity: .5; }
+.vbars .col.sel .bb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.vbars .line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--mute); pointer-events: none; }
+.vbars .line span { position: absolute; right: 0; top: -17px; font-size: 11px; color: var(--mute); background: var(--card); padding-left: 4px; }
+.xl { display: flex; gap: 6px; margin-top: 4px; }
+.xl span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--mute); white-space: nowrap; overflow: visible; }
+.quote { display: flex; gap: 10px; }
+.quote .bar { width: 3px; border-radius: 2px; background: var(--c); flex: none; }
+.quote .q { font-size: 12px; color: var(--mute); }
+.quote .a { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chips2 { display: flex; gap: 8px; margin-top: 14px; }
+.chips2 button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--mute); font-size: 13px; }
+.chips2 button[aria-pressed="true"] { background: var(--card2); color: var(--ink); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile { background: var(--card2); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.tile .n { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); }
+.tile .n i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.tile .big { font-size: 22px; font-weight: 700; }
+.tile .big small { font-size: 13px; font-weight: 400; color: var(--mute); }
+.tile .b { font-size: 11px; color: var(--mute); }
+.rate { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.rate .nm { width: 108px; flex: none; }
+.rate .tr { flex: 1; height: 10px; border-radius: 5px; background: var(--bar); overflow: hidden; }
+.rate .fl { height: 10px; border-radius: 5px; background: var(--c); }
+.rate .v { width: 76px; text-align: right; font-size: 13px; color: var(--mute); flex: none; }
+.cardhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.linkbtn { min-height: 36px; border: 0; background: none; color: var(--c); font-size: 13px; }
+.list { margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.list .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list .when { color: var(--mute); font-size: 12px; }
+.del { min-width: 44px; min-height: 36px; border: 0; background: none; color: var(--mute); border-radius: 8px; }
+.del.sure { color: var(--warn); border: 1px solid var(--warn); }
+
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--card); border-top: 1px solid var(--line);
+  border-radius: 20px 20px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto;
+  animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; }
+.sheet h3 { margin: 0 0 12px; font-size: 18px; }
+.sheet form { display: grid; gap: 10px; }
+.sheet label { font-size: 13px; color: var(--mute); display: grid; gap: 4px; }
+.sheet input, .sheet select { width: 100%; min-height: 48px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; color: var(--ink); }
+.chips { display: flex; gap: 8px; }
+.chips button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); }
+.row2 { display: flex; gap: 8px; margin-top: 4px; }
+.row2 button { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); }
+.row2 .primary { background: var(--c); color: var(--on); border-color: var(--c); font-weight: 600; }
+.err { color: var(--warn); font-size: 13px; }
+.err:empty { display: none; }
+
+nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+nav .inner { max-width: 480px; margin: 0 auto; display: flex; gap: 8px; }
+nav button { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--mute); font-size: 15px; }
+nav button[aria-current="page"] { background: var(--card2); color: var(--ink); border-color: var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="title">Today</h1>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="pill" id="left"></div>
+  </header>
+  <div class="daynav" id="daynav">
+    <button type="button" class="arrow" id="prev" aria-label="Previous day">‹</button>
+    <input type="date" id="pick" aria-label="Choose date">
+    <button type="button" class="arrow" id="next" aria-label="Next day">›</button>
+    <button type="button" class="back" id="back">Today</button>
+  </div>
+  <div class="pastnote" id="pastnote" hidden></div>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <section id="view"></section>
+</main>
+<div id="sheet-root"></div>
+<nav aria-label="Sections">
+  <div class="inner">
+    <button data-tab="today" aria-current="page">Today</button>
+    <button data-tab="history">History</button>
+    <button data-tab="settings">Settings</button>
+  </div>
+</nav>
+<script>
+"use strict";
+
+// ---------- Storage ----------
+// All data lives in this browser on this device, under one key.
+const STORE_KEY = "mygoals.v1";
+
+// log: { "YYYY-MM-DD": { steps, exercise, healthy: true/false,
+//   art: [{id, note}], posts: [{id, kind, note}], work: [{id, min, note}] } }
+function emptyState() {
+  return { version: 2, log: {}, reviews: {} };
+}
+
+let storageOk = true;
+let state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return emptyState();
+    const data = JSON.parse(raw);
+    // Version 1 (app shell) held no real data, so it starts fresh.
+    if (data && data.version === 1) return emptyState();
+    if (!data || data.version !== 2 || typeof data.log !== "object" || data.log === null) {
+      throw new Error("Unknown data format");
+    }
+    if (!data.reviews || typeof data.reviews !== "object") data.reviews = {};
+    return data;
+  } catch (e) {
+    // Keep unreadable data under a second key so a later save cannot destroy it.
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) localStorage.setItem(STORE_KEY + ".unreadable." + Date.now(), raw);
+    } catch (ignored) {}
+    storageOk = false;
+    return emptyState();
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    storageOk = true;
+  } catch (e) {
+    storageOk = false;
+  }
+  showNotice();
+}
+
+function showNotice() {
+  const n = document.getElementById("notice");
+  n.hidden = storageOk;
+  n.textContent = storageOk ? "" : "Saving does not work in this browser. Changes are lost when you close the app.";
+}
+
+// ---------- Backup ----------
+const META_KEY = "mygoals.meta";       // { lastBackup: ISO time }
+const BEFORE_IMPORT_KEY = "mygoals.beforeImport";
+
+function readMeta() {
+  try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; }
+}
+function writeMeta(m) {
+  try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {}
+}
+
+const NOTE_CATS = ["health", "art", "content", "work"];
+const NOTE_MAX = 300;
+const daysText = n => n + (n === 1 ? " day" : " days");
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+const okId = v => typeof v === "string" && v.length > 0 && v.length <= 40;
+
+// Keep only fields the app knows, with safe values. Returns null if the file is not a backup.
+function cleanBackup(data) {
+  if (!data || typeof data !== "object" || data.app !== "mygoals" || data.version !== 2) return null;
+  if (!data.log || typeof data.log !== "object" || Array.isArray(data.log)) return null;
+  const log = {};
+  for (const d of Object.keys(data.log)) {
+    const e = data.log[d];
+    if (!DATE_RE.test(d) || !e || typeof e !== "object") continue;
+    const out = {};
+    for (const k of ["steps", "exercise", "healthy"]) if (e[k] === true) out[k] = true;
+    const art = (Array.isArray(e.art) ? e.art : []).filter(x => x && okId(x.id))
+      .map(x => ({ id: x.id, note: str(x.note, 120) }));
+    const posts = (Array.isArray(e.posts) ? e.posts : []).filter(x => x && okId(x.id))
+      .map(x => ({ id: x.id, kind: x.kind === "Carousel" ? "Carousel" : "Reel", note: str(x.note, 120) }));
+    const work = (Array.isArray(e.work) ? e.work : [])
+      .filter(x => x && okId(x.id) && Number.isInteger(x.min) && x.min >= 1 && x.min <= 720)
+      .map(x => ({ id: x.id, min: x.min, note: str(x.note, 120) }));
+    if (e.notes && typeof e.notes === "object") {
+      const notes = {};
+      for (const k of NOTE_CATS) { const v = str(e.notes[k], NOTE_MAX).trim(); if (v) notes[k] = v; }
+      if (Object.keys(notes).length) out.notes = notes;
+    }
+    if (art.length) out.art = art;
+    if (posts.length) out.posts = posts;
+    if (work.length) out.work = work;
+    if (Object.keys(out).length) log[d] = out;
+  }
+  const reviews = {};
+  if (data.reviews && typeof data.reviews === "object") {
+    for (const w of Object.keys(data.reviews)) {
+      const r = data.reviews[w];
+      if (!DATE_RE.test(w) || !r || typeof r !== "object") continue;
+      const good = str(r.good, NOTE_MAX).trim(), change = str(r.change, NOTE_MAX).trim();
+      if (good || change) reviews[w] = { good, change };
+    }
+  }
+  return { version: 2, log, reviews };
+}
+
+function exportBackup() {
+  const now = new Date();
+  const data = { app: "mygoals", version: 2, exported: now.toISOString(), log: state.log, reviews: state.reviews || {} };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "mygoals-backup-" + dayKey(now) + ".json";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  writeMeta(Object.assign(readMeta(), { lastBackup: now.toISOString() }));
+  setMsg = { ok: true, text: "Backup saved as " + a.download + ". Find it in your Downloads folder." };
+  render();
+}
+
+let pendingImport = null;   // { data, name, days, exported }
+let setMsg = null;          // { ok, text } shown in Settings
+
+function readImportFile(file) {
+  pendingImport = null;
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { setMsg = { ok: false, text: "That file is too big to be a backup." }; render(); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    let clean = null, raw = null;
+    try { raw = JSON.parse(reader.result); clean = cleanBackup(raw); } catch (e) {}
+    if (!clean) { setMsg = { ok: false, text: "This is not a My Goals backup file. Nothing was changed." }; render(); return; }
+    pendingImport = { data: clean, name: file.name, days: Object.keys(clean.log).length,
+      exported: typeof raw.exported === "string" && !isNaN(Date.parse(raw.exported)) ? raw.exported : null };
+    setMsg = null;
+    render();
+  };
+  reader.onerror = () => { setMsg = { ok: false, text: "Could not read that file." }; render(); };
+  reader.readAsText(file);
+}
+
+function applyImport() {
+  if (!pendingImport) return;
+  // Keep the data from before the import, so it can be restored once.
+  try { localStorage.setItem(BEFORE_IMPORT_KEY, JSON.stringify(state)); } catch (e) {}
+  state = pendingImport.data;
+  save();
+  setMsg = storageOk ? { ok: true, text: "Backup imported: " + daysText(pendingImport.days) + " of data." }
+    : { ok: false, text: "Import could not be saved in this browser." };
+  pendingImport = null;
+  selDay = today();
+  render();
+}
+
+function restoreBeforeImport() {
+  try {
+    const raw = localStorage.getItem(BEFORE_IMPORT_KEY);
+    const data = raw && JSON.parse(raw);
+    if (!data || data.version !== 2 || typeof data.log !== "object") throw new Error();
+    if (!data.reviews || typeof data.reviews !== "object") data.reviews = {};
+    state = data;
+    save();
+    localStorage.removeItem(BEFORE_IMPORT_KEY);
+    setMsg = { ok: true, text: "Restored the data you had before the import." };
+  } catch (e) {
+    setMsg = { ok: false, text: "Nothing to restore." };
+  }
+  render();
+}
+
+function hasBeforeImport() {
+  try { return !!localStorage.getItem(BEFORE_IMPORT_KEY); } catch (e) { return false; }
+}
+
+function settingsView() {
+  const wrap = el("div");
+  const meta = readMeta();
+  const daysWithData = Object.keys(state.log).length;
+  const reviewCount = Object.keys(state.reviews || {}).length;
+
+  const msg = el("div", "msg" + (setMsg ? (setMsg.ok ? " ok" : " bad") : ""), setMsg ? setMsg.text : "");
+  msg.setAttribute("role", "status");
+
+  const exp = el("section", "card set");
+  let last = "Never";
+  if (meta.lastBackup) {
+    const ago = Math.floor((Date.now() - Date.parse(meta.lastBackup)) / 86400000);
+    last = ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : ago + " days ago";
+  }
+  exp.append(el("h2", "", "Back up your data"),
+    el("p", "", "Your goals are stored only in this browser on this device. Save a backup file regularly, for example every Sunday, and keep a copy off the phone."),
+    el("p", "", "Last backup: " + last + " · " + daysText(daysWithData) + " with data"),
+    btn("big-btn primary", "Export backup", exportBackup));
+  if (!meta.lastBackup || Date.now() - Date.parse(meta.lastBackup) > 7 * 86400000) {
+    const w = el("p", "", daysWithData ? "No backup in the last 7 days." : "");
+    w.style.color = "var(--warn)";
+    if (daysWithData) exp.append(w);
+  }
+
+  const imp = el("section", "card set");
+  imp.append(el("h2", "", "Restore from a backup"),
+    el("p", "", "Use this on a new phone, or to undo a mistake. Importing replaces all data in this app with the backup."));
+  if (pendingImport) {
+    const when = pendingImport.exported
+      ? new Date(pendingImport.exported).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+      : "unknown date";
+    const box = el("div", "msg bad",
+      "Replace all data with " + pendingImport.name + "? It is from " + when + " and has " + daysText(pendingImport.days) +
+      " of data. Your current " + daysText(daysWithData) + " of data will be replaced.");
+    const row = el("div", "row2");
+    row.style.setProperty("--c", "var(--warn)");
+    row.append(btn("", "Cancel", () => { pendingImport = null; render(); }),
+      btn("primary", "Replace data", applyImport));
+    imp.append(box, row);
+  } else {
+    const file = el("input");
+    file.type = "file"; file.accept = ".json,application/json"; file.id = "import-file"; file.hidden = true;
+    file.addEventListener("change", () => readImportFile(file.files[0]));
+    imp.append(file, btn("big-btn", "Choose backup file", () => file.click()));
+  }
+  if (hasBeforeImport()) {
+    imp.append(btn("big-btn danger", "Undo last import", restoreBeforeImport));
+  }
+
+  wrap.append(msg, exp, imp);
+  return wrap;
+}
+
+// ---------- Dates ----------
+const pad = n => String(n).padStart(2, "0");
+const dayKey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return dayKey(d); };
+const today = () => dayKey(new Date());
+// Weeks run Monday to Sunday.
+const weekStart = s => addDays(s, -((parseDay(s).getDay() + 6) % 7));
+const weekDays = s => { const m = weekStart(s); return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)); };
+const shortDate = s => parseDay(s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
+// ---------- Goals ----------
+const TARGET = { active: 5, healthy: 5, art: 1, posts: 1, workMin: 360 };
+
+function day(s) {
+  return state.log[s] || {};
+}
+
+function dayForEdit(s) {
+  if (!state.log[s]) state.log[s] = {};
+  return state.log[s];
+}
+
+function weekStats(s) {
+  const st = { active: 0, healthy: 0, art: 0, posts: 0, workMin: 0 };
+  for (const d of weekDays(s)) {
+    const e = day(d);
+    if (e.steps || e.exercise) st.active++;
+    if (e.healthy) st.healthy++;
+    st.art += (e.art || []).length;
+    st.posts += (e.posts || []).length;
+    st.workMin += (e.work || []).reduce((n, w) => n + w.min, 0);
+  }
+  return st;
+}
+
+function fmtMin(m) {
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return r + " min";
+  return r ? h + " h " + r + " min" : h + " h";
+}
+
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// ---------- Small helpers ----------
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function btn(cls, text, onClick, label) {
+  const b = el("button", cls, text);
+  b.type = "button";
+  if (label) b.setAttribute("aria-label", label);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) {
+  const e = document.createElementNS(SVG, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function buzz() {
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+}
+
+const COLOR = { health: "var(--health)", art: "var(--art)", content: "var(--content)", work: "var(--work)" };
+
+// ---------- UI state ----------
+let tab = "today";
+let openForm = null;     // "art" | "posts" | "work" | null
+let confirmDel = null;   // id of the entry waiting for a second tap
+let formError = "";
+let shownDay = today();
+let selDay = today();    // the day being viewed and edited
+const expanded = {};     // entry lists the user opened
+
+const TITLES = { today: "Today", history: "History", settings: "Settings" };
+
+// Days from today to Sunday, today included.
+const daysLeft = t => 7 - ((parseDay(t).getDay() + 6) % 7);
+
+function selectDay(d) {
+  const now = today();
+  if (!d || d > now) d = now;
+  selDay = d;
+  confirmDel = null;
+  render();
+}
+
+function dayTitle(d) {
+  const now = today();
+  if (d === now) return "Today";
+  if (d === addDays(now, -1)) return "Yesterday";
+  return parseDay(d).toLocaleDateString(undefined, { weekday: "long" });
+}
+
+// Entries of one kind for the current week, newest first.
+function weekEntries(kind, s) {
+  const out = [];
+  for (const d of weekDays(s)) for (const item of day(d)[kind] || []) out.push({ d, item });
+  return out.reverse();
+}
+
+function removeEntry(kind, d, id) {
+  const e = dayForEdit(d);
+  e[kind] = (e[kind] || []).filter(x => x.id !== id);
+  if (!e[kind].length) delete e[kind];
+  confirmDel = null;
+  save();
+  render();
+}
+
+// ---------- Pieces ----------
+function ring(label, value, target, valText, color) {
+  const r = 22, c = 2 * Math.PI * r, pct = Math.min(1, value / target), done = value >= target;
+  const box = el("div", "ring");
+  const s = svg("svg", { width: 56, height: 56, viewBox: "0 0 56 56", role: "img",
+    "aria-label": label + " " + valText + (done ? ", done" : "") });
+  s.append(svg("circle", { cx: 28, cy: 28, r, fill: done ? color : "none", stroke: "var(--bar)", "stroke-width": 5 }));
+  if (pct > 0) s.append(svg("circle", { cx: 28, cy: 28, r, fill: "none", stroke: color, "stroke-width": 5,
+    "stroke-linecap": "round", "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - pct)).toFixed(1),
+    transform: "rotate(-90 28 28)" }));
+  if (done) s.append(svg("path", { d: "M18 28 l6 6 l11 -12", fill: "none", stroke: "var(--on)", "stroke-width": 3.5,
+    "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  box.append(s, el("div", "l", label), el("div", "v", valText));
+  return box;
+}
+
+function cardHead(card, name, color, done, addLabel, onAdd) {
+  card.style.setProperty("--c", color);
+  const h = el("div", "head"), n = el("div", "name"), right = el("div", "right");
+  n.append(el("span", "dot"), el("span", "", name));
+  if (done) right.append(el("span", "done-tag", "Done ✓"));
+  if (onAdd) right.append(btn("plus", "+", onAdd, addLabel));
+  h.append(n, right);
+  card.append(h);
+}
+
+function stat(label, big, rest) {
+  const row = el("div", "stat"), v = el("span");
+  v.append(el("b", "", big), el("span", "m", rest));
+  row.append(el("span", "", label), v);
+  return row;
+}
+
+function bar(value, target) {
+  const t = el("div", "track"), f = el("div", "fill");
+  f.style.width = Math.min(100, Math.round(100 * value / target)) + "%";
+  t.append(f);
+  return t;
+}
+
+function dayDots(test, t, what) {
+  const row = el("div", "days");
+  const names = ["M", "T", "W", "T", "F", "S", "S"];
+  const now = today();
+  weekDays(t).forEach((d, i) => {
+    const ok = test(day(d));
+    const status = ok ? "done" : d < now ? "missed" : "not yet";
+    const cls = "day" + (ok ? " y" : d < now ? " n" : "") + (d === t ? " sel" : "") + (d > now ? " future" : "");
+    let dot;
+    if (d > now) {
+      dot = el("span", cls, names[i]);
+      dot.setAttribute("aria-hidden", "true");
+    } else {
+      dot = btn(cls, names[i], () => selectDay(d), what + ", " + shortDate(d) + ": " + status + ". Open this day");
+      if (d === t) dot.setAttribute("aria-current", "date");
+    }
+    dot.title = shortDate(d) + ": " + status;
+    row.append(dot);
+  });
+  return row;
+}
+
+function entryToggle(kind, count, word, fixedLabel) {
+  const open = !!expanded[kind];
+  const label = fixedLabel || count + " " + word + (count === 1 ? "" : "s");
+  const b = btn("toggle", label + (open ? " ▴" : " ▾"), () => {
+    expanded[kind] = !open; confirmDel = null; render();
+  });
+  b.setAttribute("aria-expanded", String(open));
+  return b;
+}
+
+function entryList(kind, describe, t) {
+  const ul = el("ul", "list");
+  for (const { d, item } of weekEntries(kind, t)) {
+    const li = el("li"), txt = el("div", "txt");
+    txt.append(el("div", "", describe(item)), el("div", "when", shortDate(d)));
+    const sure = confirmDel === item.id;
+    li.append(txt, btn("del" + (sure ? " sure" : ""), sure ? "Delete?" : "×", () => {
+      if (sure) removeEntry(kind, d, item.id);
+      else { confirmDel = item.id; render(); }
+    }, sure ? "Confirm delete" : "Delete entry"));
+    ul.append(li);
+  }
+  return ul;
+}
+
+function noteRow(cat, t) {
+  const text = (day(t).notes || {})[cat];
+  const when = t === today() ? "today" : shortDate(t);
+  if (!text) return btn("note-add", "+ Note for " + when, () => openSheet("note:" + cat), "Add " + cat + " note for " + when);
+  const row = el("div", "note"), say = el("div", "say");
+  say.append(el("span", "lbl", "Note · " + when), document.createTextNode(text));
+  row.append(say, btn("note-edit", "Edit", () => openSheet("note:" + cat), "Edit " + cat + " note"));
+  return row;
+}
+
+function setNote(t, cat, text) {
+  const e = dayForEdit(t);
+  const notes = Object.assign({}, e.notes);
+  if (text) notes[cat] = text; else delete notes[cat];
+  if (Object.keys(notes).length) e.notes = notes; else delete e.notes;
+  if (!Object.keys(e).length) delete state.log[t];
+}
+
+// ---------- History ----------
+const GOALS = [
+  { key: "active", name: "Active", long: "Active days", color: COLOR.health },
+  { key: "healthy", name: "Eat", long: "Healthy eating", color: COLOR.health },
+  { key: "art", name: "Art", long: "Artwork", color: COLOR.art },
+  { key: "posts", name: "Post", long: "Main feed post", color: COLOR.content },
+  { key: "workMin", name: "Work", long: "AI learning", color: COLOR.work },
+];
+
+function firstDay() {
+  const ks = Object.keys(state.log).sort();
+  return ks.length ? ks[0] : null;
+}
+
+// Weekly streak: weeks in a row with the goal met. An unfinished current week does not break it.
+function weekStreak(key) {
+  const first = firstDay();
+  if (!first) return { cur: 0, best: 0 };
+  const now = today(), start = weekStart(first);
+  const met = w => weekStats(w)[key] >= TARGET[key];
+  let cur = 0, w = weekStart(now);
+  if (!met(w)) w = addDays(w, -7);
+  while (w >= start && met(w)) { cur++; w = addDays(w, -7); }
+  let best = 0, run = 0;
+  for (let x = start; x <= weekStart(now); x = addDays(x, 7)) {
+    if (met(x)) { run++; best = Math.max(best, run); } else if (x !== weekStart(now)) run = 0;
+  }
+  return { cur, best: Math.max(best, cur) };
+}
+
+// Day streak for one tick. Today not ticked yet does not break it.
+function dayStreak(field) {
+  const first = firstDay();
+  if (!first) return { cur: 0, best: 0 };
+  const now = today(), has = d => !!day(d)[field];
+  let cur = 0, d = now;
+  if (!has(d)) d = addDays(d, -1);
+  while (d >= first && has(d)) { cur++; d = addDays(d, -1); }
+  let best = 0, run = 0;
+  for (let x = first; x <= now; x = addDays(x, 1)) {
+    if (has(x)) { run++; best = Math.max(best, run); } else if (x !== now) run = 0;
+  }
+  return { cur, best: Math.max(best, cur) };
+}
+
+let histMode = "week";    // "week" | "trends"
+let trendRange = 8;       // weeks; 0 = all
+let barSel = {};          // selected bar per chart
+
+function setTab(name) {
+  tab = name;
+  document.querySelectorAll("nav button").forEach(x => {
+    if (x.dataset.tab === name) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
+}
+
+function openDay(d) {
+  selDay = d > today() ? today() : d;
+  setTab("today");
+  render();
+  window.scrollTo(0, 0);
+}
+
+const metCount = st => GOALS.filter(g => st[g.key] >= TARGET[g.key]).length;
+const goalVal = (g, st) => g.key === "workMin"
+  ? fmtMin(st.workMin).replace(" min", "") + " / 6 h"
+  : g.key === "active" || g.key === "healthy" ? (st[g.key] > 5 ? st[g.key] + " days" : st[g.key] + " / 5 days")
+  : st[g.key] > TARGET[g.key] ? String(st[g.key]) : st[g.key] + " / " + TARGET[g.key];
+
+function bigRing(met) {
+  const r = 40, c = 2 * Math.PI * r;
+  const s = svg("svg", { width: 100, height: 100, viewBox: "0 0 100 100", role: "img", "aria-label": met + " of 5 goals met" });
+  s.append(svg("circle", { cx: 50, cy: 50, r, fill: "none", stroke: "var(--bar)", "stroke-width": 10 }));
+  if (met) s.append(svg("circle", { cx: 50, cy: 50, r, fill: "none", stroke: "var(--health)", "stroke-width": 10, "stroke-linecap": "round",
+    "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - met / 5)).toFixed(1), transform: "rotate(-90 50 50)" }));
+  const t1 = svg("text", { x: 50, y: 52, "text-anchor": "middle", fill: "var(--ink)", "font-size": 26, "font-weight": 700 });
+  t1.textContent = met + "/5";
+  const t2 = svg("text", { x: 50, y: 69, "text-anchor": "middle", fill: "var(--mute)", "font-size": 11 });
+  t2.textContent = "goals met";
+  s.append(t1, t2);
+  return s;
+}
+
+// Vertical bar chart. items: [{ key, value, label, aria, cur }]. Returns { node, readout }.
+function vbars(id, items, opt) {
+  const wrap = el("div");
+  const chart = el("div", "vbars");
+  chart.style.height = opt.height + "px";
+  const max = Math.max(opt.max || 0, ...items.map(i => i.value)) * (opt.top ? 1.15 : 1) || 1;
+  if (opt.line != null) {
+    const ln = el("div", "line");
+    ln.style.bottom = (100 * opt.line / max) + "%";
+    if (opt.lineLabel) ln.append(el("span", "", opt.lineLabel));
+    chart.append(ln);
+  }
+  const readout = el("div", "readout");
+  readout.setAttribute("aria-live", "polite");
+  if (!items.some(i => i.key === barSel[id])) barSel[id] = items.length ? items[items.length - 1].key : null;
+  const show = i => { readout.textContent = opt.read ? opt.read(i) : ""; };
+  items.forEach(i => {
+    const col = btn("col" + (i.cur ? " cur" : "") + (opt.read && i.key === barSel[id] ? " sel" : ""), "", () => {
+      if (!opt.read) return;
+      barSel[id] = i.key;
+      chart.querySelectorAll(".col").forEach(x => x.classList.toggle("sel", x === col));
+      show(i);
+    }, i.aria);
+    if (opt.top) col.append(el("span", "", i.top || ""));
+    const bb = el("div", "bb");
+    bb.style.height = (opt.height - (opt.top ? 20 : 4)) * i.value / max + "px";
+    if (!i.value) bb.style.height = "0";
+    col.append(bb);
+    chart.append(col);
+  });
+  const xl = el("div", "xl");
+  items.forEach(i => xl.append(el("span", "", i.label)));
+  wrap.append(chart, xl);
+  if (opt.read) { const sel = items.find(i => i.key === barSel[id]); if (sel) show(sel); wrap.append(readout); }
+  return wrap;
+}
+
+function weekView() {
+  const now = today(), cur = weekStart(now), first = firstDay();
+  if (!reviewWeek) reviewWeek = defaultReviewWeek();
+  if (reviewWeek > cur) reviewWeek = cur;
+  if (reviewWeek < weekStart(first)) reviewWeek = weekStart(first);
+  const w = reviewWeek, st = weekStats(w), days = weekDays(w), wrap = el("div");
+
+  // Week picker
+  const nav = el("div", "wknav");
+  const prev = btn("arrow", "‹", () => { reviewWeek = addDays(w, -7); render(); }, "Previous week");
+  prev.disabled = addDays(w, -7) < weekStart(first);
+  const next = btn("arrow", "›", () => { reviewWeek = addDays(w, 7); render(); }, "Next week");
+  next.disabled = w >= cur;
+  const pd0 = parseDay(days[0]), pd6 = parseDay(days[6]);
+  const range = pd0.getDate() + (pd0.getMonth() !== pd6.getMonth() ? " " + pd0.toLocaleDateString(undefined, { month: "short" }) : "") +
+    " – " + pd6.getDate() + " " + pd6.toLocaleDateString(undefined, { month: "short" });
+  const mid = el("div", "mid");
+  mid.append(el("b", "", range), el("span", "", w === cur ? "This week" : w === addDays(cur, -7) ? "Last week" : String(pd6.getFullYear())));
+  nav.append(prev, mid, next);
+
+  // Score
+  const met = metCount(st), inProgress = w === cur && daysLeft(now) > 1;
+  const score = el("section", "card score"), txt = el("div", "txt");
+  const headline = inProgress ? "Week in progress"
+    : ["Tough week", "Tough week", "Mixed week", "Good week", "Strong week", "Perfect week"][met];
+  txt.append(el("b", "", headline));
+  if (!inProgress && addDays(w, -7) >= weekStart(first)) {
+    const diff = met - metCount(weekStats(addDays(w, -7)));
+    txt.append(el("span", "", diff === 0 ? "Same as the week before" : (diff > 0 ? "+" : "−") + Math.abs(diff) + " goal" + (Math.abs(diff) === 1 ? "" : "s") + " vs the week before"));
+  }
+  const missed = GOALS.filter(g => st[g.key] < TARGET[g.key]).map(g => g.long);
+  txt.append(el("span", "", missed.length ? (inProgress ? "Still to do: " : "Missed: ") + missed.join(", ") : "All goals met"));
+  score.append(bigRing(met), txt);
+
+  // Goal progress
+  const gp = el("section", "card");
+  gp.append(el("h2", "sub", "Goal progress"));
+  for (const g of GOALS) {
+    const done = st[g.key] >= TARGET[g.key];
+    const row = el("div", "gbar"), top = el("div", "top"), v = el("span", "v", goalVal(g, st));
+    row.style.setProperty("--c", g.color);
+    if (done) v.append(el("b", "", " ✓"));
+    top.append(el("span", "", g.long), v);
+    const tr = el("div", "tr"), fl = el("div", "fl");
+    fl.style.width = Math.min(100, 100 * st[g.key] / TARGET[g.key]) + "%";
+    tr.setAttribute("role", "img");
+    tr.setAttribute("aria-label", g.long + ": " + goalVal(g, st) + (done ? ", done" : ""));
+    tr.append(fl);
+    row.append(top, tr);
+    gp.append(row);
+  }
+
+  // Day by day
+  const dd = el("section", "card");
+  dd.append(el("h2", "sub", "Day by day"));
+  const heat = el("div", "heat");
+  heat.append(el("span", ""));
+  ["M", "T", "W", "T", "F", "S", "S"].forEach(n => heat.append(el("span", "h", n)));
+  const rows = [
+    ["Steps", COLOR.health, e => e.steps ? 1 : 0, e => e.steps ? "done" : "not done"],
+    ["Exercise", COLOR.health, e => e.exercise ? 1 : 0, e => e.exercise ? "done" : "not done"],
+    ["Ate healthy", COLOR.health, e => e.healthy ? 1 : 0, e => e.healthy ? "done" : "not done"],
+    ["Art", COLOR.art, e => (e.art || []).length ? 1 : 0, e => (e.art || []).length + " artwork"],
+    ["Post", COLOR.content, e => (e.posts || []).length ? 1 : 0, e => (e.posts || []).length + " post"],
+    ["Learning", COLOR.work, e => { const m = (e.work || []).reduce((n, x) => n + x.min, 0); return m ? Math.min(1, 0.3 + 0.7 * m / 120) : 0; },
+      e => fmtMin((e.work || []).reduce((n, x) => n + x.min, 0))],
+  ];
+  for (const [name, color, val, say] of rows) {
+    heat.append(el("span", "r", name));
+    for (const d of days) {
+      const e = day(d), v = val(e);
+      let c;
+      if (d > now) { c = el("span", "c fut"); c.setAttribute("aria-hidden", "true"); }
+      else c = btn("c" + (d === now ? " today" : ""), "", () => openDay(d), name + ", " + shortDate(d) + ": " + say(e) + ". Open this day");
+      c.style.setProperty("--c", color);
+      if (v) { const f = el("span", "f"); f.style.opacity = String(v); c.append(f); }
+      c.title = shortDate(d) + " · " + name + ": " + say(e);
+      heat.append(c);
+    }
+  }
+  dd.append(heat, el("div", "hint", "Learning gets darker with more minutes. Tap a day to open it."));
+
+  // Learning per day
+  const lp = el("section", "card");
+  lp.style.setProperty("--c", COLOR.work);
+  lp.append(el("h2", "sub", "Learning minutes per day"));
+  lp.append(vbars("wkday", days.map((d, i) => {
+    const m = (day(d).work || []).reduce((n, x) => n + x.min, 0);
+    return { key: d, value: m, top: m ? String(m) : "", label: ["M", "T", "W", "T", "F", "S", "S"][i], aria: shortDate(d) + ": " + fmtMin(m) };
+  }), { height: 120, top: true, max: 60 }));
+
+  // Review
+  const rv = el("section", "card");
+  rv.style.setProperty("--c", COLOR.health);
+  const r = reviewFor(w), head = el("div", "cardhead");
+  head.append(el("h2", "sub", "Your review"));
+  if (r) {
+    head.append(btn("linkbtn", "Edit", () => openSheet("review"), "Edit review"));
+    rv.append(head);
+    const q = (label, text, color) => {
+      const box = el("div", "quote"), bar = el("span", "bar"), t = el("div");
+      bar.style.background = color;
+      t.append(el("div", "q", label), el("div", "a", text));
+      box.append(bar, t);
+      return box;
+    };
+    if (r.good) rv.append(q("Went well", r.good, COLOR.health));
+    if (r.change) rv.append(q("Change next week", r.change, COLOR.art));
+  } else {
+    rv.append(head, btn("big-btn primary", "Write review", () => openSheet("review")));
+  }
+  const noted = days.filter(d => day(d).notes).length;
+  if (noted) rv.append(el("div", "hint", noted + (noted === 1 ? " day" : " days") + " with daily notes this week"));
+
+  wrap.append(nav, score, gp, dd, lp, rv);
+  return wrap;
+}
+
+function trendsView() {
+  const now = today(), cur = weekStart(now), first = weekStart(firstDay()), wrap = el("div");
+  const chips = el("div", "chips2");
+  for (const [n, label] of [[8, "8 weeks"], [26, "6 months"], [0, "All"]]) {
+    const b = btn("", label, () => { trendRange = n; render(); });
+    b.setAttribute("aria-pressed", String(trendRange === n));
+    chips.append(b);
+  }
+  const weeks = [];
+  for (let w = cur; w >= first && (!trendRange || weeks.length < trendRange); w = addDays(w, -7)) weeks.unshift(w);
+  const stats = weeks.map(w => weekStats(w));
+
+  // Streak tiles
+  const sc = el("section", "card");
+  sc.append(el("h2", "sub", "Streaks"));
+  const tiles = el("div", "tiles");
+  const tile = (name, color, st, unit) => {
+    const t = el("div", "tile"), n = el("div", "n"), big = el("div", "big", String(st.cur));
+    t.style.setProperty("--c", color);
+    n.append(el("i"), document.createTextNode(name));
+    big.append(el("small", "", " " + unit + (st.cur === 1 ? "" : "s")));
+    t.append(n, big, el("div", "b", "Best " + st.best));
+    return t;
+  };
+  tiles.append(
+    tile("Active days", COLOR.health, weekStreak("active"), "week"),
+    tile("Healthy eating", COLOR.health, weekStreak("healthy"), "week"),
+    tile("Artwork", COLOR.art, weekStreak("art"), "week"),
+    tile("Main feed post", COLOR.content, weekStreak("posts"), "week"),
+    tile("AI learning", COLOR.work, weekStreak("workMin"), "week"),
+    tile("10k steps", COLOR.health, dayStreak("steps"), "day"),
+    tile("40 min exercise", COLOR.health, dayStreak("exercise"), "day"));
+  sc.append(tiles);
+
+  const step = Math.ceil(weeks.length / 8);
+  const xlabel = (w, i) => w === cur ? "Now" : (i % step === 0 ? String(parseDay(w).getDate()) : "");
+  const done = weeks.map((w, i) => ({ w, st: stats[i] })).filter(x => x.w !== cur);
+
+  // Goals met per week
+  const gm = el("section", "card");
+  gm.style.setProperty("--c", COLOR.health);
+  const avg = done.length ? done.reduce((n, x) => n + metCount(x.st), 0) / done.length : null;
+  const gh = el("div", "cardhead");
+  gh.append(el("h2", "sub", "Goals met per week"));
+  if (avg !== null) gh.append(el("span", "hint", "avg " + avg.toFixed(1) + " / 5"));
+  gm.append(gh, vbars("met", weeks.map((w, i) => ({
+    key: w, value: metCount(stats[i]), top: weeks.length <= 12 ? String(metCount(stats[i])) : "",
+    label: xlabel(w, i), cur: w === cur, aria: "Week of " + shortDate(w) + ": " + metCount(stats[i]) + " of 5 goals",
+  })), { height: 130, top: true, max: 5, line: avg, read: i => (i.cur ? "This week so far" : "Week of " + shortDate(i.key)) + ": " + i.value + " of 5 goals" }),
+    el("div", "hint", (avg !== null ? "Dashed line: your average. " : "") + "Faded bar: this week so far."));
+
+  // Hit rate by goal (finished weeks only)
+  const hr = el("section", "card");
+  hr.append(el("h2", "sub", "Hit rate by goal"));
+  if (!done.length) hr.append(el("div", "hint", "Shows after your first full week."));
+  else {
+    const rates = GOALS.map(g => ({ g, n: done.filter(x => x.st[g.key] >= TARGET[g.key]).length }))
+      .sort((a, b) => b.n - a.n);
+    for (const { g, n } of rates) {
+      const row = el("div", "rate"), tr = el("div", "tr"), fl = el("div", "fl");
+      row.style.setProperty("--c", g.color);
+      fl.style.width = (100 * n / done.length) + "%";
+      tr.append(fl);
+      row.setAttribute("role", "img");
+      row.setAttribute("aria-label", g.long + ": met " + n + " of " + done.length + " weeks");
+      row.append(el("span", "nm", g.long), tr, el("span", "v", n + " of " + done.length + " wks"));
+      hr.append(row);
+    }
+  }
+
+  // Learning hours per week
+  const lh = el("section", "card");
+  lh.style.setProperty("--c", COLOR.work);
+  lh.append(el("h2", "sub", "AI learning hours per week"), vbars("learn", weeks.map((w, i) => ({
+    key: w, value: stats[i].workMin, label: xlabel(w, i), cur: w === cur, aria: "Week of " + shortDate(w) + ": " + fmtMin(stats[i].workMin),
+  })), { height: 120, max: TARGET.workMin * 1.15, line: TARGET.workMin, lineLabel: "6 h goal",
+    read: i => (i.cur ? "This week" : "Week of " + shortDate(i.key)) + ": " + fmtMin(i.value) +
+      (i.value >= TARGET.workMin ? " · goal met" : " · " + fmtMin(TARGET.workMin - i.value) + " short") }));
+
+  wrap.append(chips, sc, gm, hr, lh);
+  return wrap;
+}
+
+function historyView() {
+  const wrap = el("div");
+  if (!firstDay()) {
+    const box = el("div", "empty");
+    box.append(el("div", "big", "No history yet"), el("div", "", "Tick or log something on Today, and your charts and streaks appear here."));
+    wrap.append(box);
+    return wrap;
+  }
+  const seg = el("div", "seg");
+  for (const [m, label] of [["week", "Week"], ["trends", "Trends"]]) {
+    const b = btn("", label, () => { histMode = m; render(); window.scrollTo(0, 0); });
+    b.setAttribute("aria-pressed", String(histMode === m));
+    seg.append(b);
+  }
+  wrap.append(seg, histMode === "week" ? weekView() : trendsView());
+  return wrap;
+}
+
+// ---------- Weekly review ----------
+let reviewWeek = null;   // week start shown in the review card
+
+// The week to review: this week on Sunday, else last week.
+function defaultReviewWeek() {
+  const now = today();
+  return daysLeft(now) === 1 ? weekStart(now) : addDays(weekStart(now), -7);
+}
+
+function reviewFor(w) { return (state.reviews || {})[w]; }
+
+function openReview(w) {
+  reviewWeek = w;
+  histMode = "week";
+  tab = "history";
+  document.querySelectorAll("nav button").forEach(x => {
+    if (x.dataset.tab === "history") x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
+  render();
+  window.scrollTo(0, 0);
+  openSheet("review");
+}
+
+function reviewPrompt() {
+  const w = defaultReviewWeek();
+  const first = firstDay();
+  if (!first || reviewFor(w) || addDays(w, 6) < first) return null;
+  const now = today();
+  // Show on Sunday for this week, and Monday to Wednesday for last week.
+  const dow = (parseDay(now).getDay() + 6) % 7;
+  if (!(dow === 6 || dow <= 2)) return null;
+  const card = el("section", "card prompt");
+  card.style.setProperty("--c", COLOR.health);
+  const st = weekStats(w), met = GOALS.filter(g => st[g.key] >= TARGET[g.key]).length;
+  card.append(el("h2", "sub", w === weekStart(now) ? "Review this week" : "Review last week"),
+    el("p", "", met + " of 5 goals met. Take a minute to note what worked and what to change."),
+    btn("big-btn primary", "Write review", () => openReview(w)));
+  return card;
+}
+
+// ---------- Cards ----------
+function healthCard(t, st) {
+  const card = el("section", "card");
+  cardHead(card, "Health", COLOR.health, st.active >= TARGET.active && st.healthy >= TARGET.healthy);
+  const ticks = el("div", "ticks");
+  const e = day(t);
+  for (const [key, label] of [["steps", "10k steps"], ["exercise", "40 min exercise"], ["healthy", "Ate healthy"]]) {
+    const on = !!e[key];
+    const b = btn("tick", "", () => {
+      const ed = dayForEdit(t);
+      if (on) delete ed[key]; else ed[key] = true;
+      buzz(); save(); render();
+    });
+    b.setAttribute("aria-pressed", String(on));
+    const icon = svg("svg", { width: 20, height: 20, viewBox: "0 0 20 20", "aria-hidden": "true" });
+    if (on) {
+      icon.append(svg("circle", { cx: 10, cy: 10, r: 10, fill: "var(--on)" }),
+        svg("path", { d: "M5.5 10.5 l3 3 l6 -7", fill: "none", stroke: "var(--health)", "stroke-width": 2.2,
+          "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    } else {
+      icon.append(svg("circle", { cx: 10, cy: 10, r: 8.5, fill: "none", stroke: "var(--mute)", "stroke-width": 2 }));
+    }
+    b.append(icon, el("span", "", label));
+    ticks.append(b);
+  }
+  const more = n => n >= 5 ? " · done" : " · " + (5 - n) + " more";
+  const a = el("div"), h = el("div");
+  a.append(stat("Active days", String(st.active), "/" + TARGET.active + more(st.active)), dayDots(x => x.steps || x.exercise, t, "Active"));
+  h.append(stat("Healthy eating", String(st.healthy), "/" + TARGET.healthy + more(st.healthy)), dayDots(x => x.healthy, t, "Healthy eating"));
+  card.append(ticks, a, h);
+  card.append(noteRow("health", t));
+  return card;
+}
+
+function artCard(t, st) {
+  const card = el("section", "card"), done = st.art >= TARGET.art;
+  cardHead(card, "Art", COLOR.art, done, "Add finished artwork", () => openSheet("art"));
+  const items = weekEntries("art", t);
+  const row = el("div", "foot");
+  if (done) {
+    const first = items[items.length - 1].item;
+    const txt = el("span", "", st.art + " artwork" + (st.art > 1 ? "s" : "") + (first.note ? " · " + first.note : ""));
+    txt.style.color = "var(--ink)"; txt.style.fontSize = "14px";
+    row.append(txt, entryToggle("art", items.length, "", "Details"));
+    card.append(row);
+  } else {
+    card.append(stat("Finished artworks", "0", "/" + TARGET.art + " · 1 to go"), bar(0, TARGET.art));
+  }
+  if (expanded.art && items.length) card.append(entryList("art", i => i.note || "Artwork", t));
+  card.append(noteRow("art", t));
+  return card;
+}
+
+function contentCard(t, st) {
+  const card = el("section", "card"), done = st.posts >= TARGET.posts;
+  cardHead(card, "Content", COLOR.content, done, "Add post", () => openSheet("posts"));
+  const items = weekEntries("posts", t);
+  card.append(stat("Main feed posts", String(st.posts), "/" + TARGET.posts + (done ? "" : " · " + (TARGET.posts - st.posts) + " post to go")),
+    bar(st.posts, TARGET.posts));
+  if (items.length) {
+    const row = el("div", "foot");
+    row.append(el("span", "", ""), entryToggle("posts", items.length, "post"));
+    card.append(row);
+    if (expanded.posts) card.append(entryList("posts", i => i.kind + (i.note ? " · " + i.note : ""), t));
+  }
+  card.append(noteRow("content", t));
+  return card;
+}
+
+function workCard(t, st) {
+  const card = el("section", "card"), done = st.workMin >= TARGET.workMin;
+  cardHead(card, "Work", COLOR.work, done, "Log learning time", () => openSheet("work"));
+  const h = Math.floor(st.workMin / 60), m = st.workMin % 60;
+  const big = h ? h + " h" + (m ? " " + m : "") : m + " min";
+  card.append(stat("AI learning", big, " / 6 h"), bar(st.workMin, TARGET.workMin));
+  const items = weekEntries("work", t);
+  const row = el("div", "foot");
+  const left = TARGET.workMin - st.workMin;
+  const thisWeek = weekStart(t) === weekStart(today());
+  row.append(el("span", "", done ? "Weekly goal reached"
+    : thisWeek ? fmtMin(left) + " left · about " + fmtMin(Math.ceil(left / daysLeft(today()))) + " a day"
+    : fmtMin(left) + " short that week"));
+  if (items.length) row.append(entryToggle("work", items.length, "session"));
+  card.append(row);
+  if (expanded.work && items.length) card.append(entryList("work", i => fmtMin(i.min) + (i.note ? " · " + i.note : ""), t));
+  card.append(noteRow("work", t));
+  return card;
+}
+
+// ---------- Bottom sheet ----------
+const SHEET = {
+  art: { title: "Finished artwork", color: COLOR.art },
+  posts: { title: "Posted on main feed", color: COLOR.content },
+  work: { title: "Log learning time", color: COLOR.work },
+  "note:health": { title: "Health note", color: COLOR.health },
+  "note:art": { title: "Art note", color: COLOR.art },
+  "note:content": { title: "Content note", color: COLOR.content },
+  "note:work": { title: "Work note", color: COLOR.work },
+  review: { title: "Weekly review", color: COLOR.health },
+};
+
+function openSheet(kind) { openForm = kind; formError = ""; renderSheet(); }
+function closeSheet() { openForm = null; formError = ""; renderSheet(); }
+
+function field(labelText, control) {
+  const l = el("label", "", labelText);
+  l.append(control);
+  return l;
+}
+
+function textInput(id, placeholder) {
+  const i = el("input");
+  i.id = id; i.type = "text"; i.maxLength = 120; i.placeholder = placeholder;
+  return i;
+}
+
+function renderSheet() {
+  const root = document.getElementById("sheet-root");
+  root.textContent = "";
+  document.body.classList.toggle("sheet-open", !!openForm);
+  if (!openForm) return;
+  const kind = openForm, t = selDay, cfg = SHEET[kind];
+  const back = el("div", "backdrop");
+  back.addEventListener("click", closeSheet);
+  const sh = el("div", "sheet");
+  sh.style.setProperty("--c", cfg.color);
+  sh.setAttribute("role", "dialog");
+  sh.setAttribute("aria-modal", "true");
+  sh.setAttribute("aria-labelledby", "sheet-title");
+  const h = el("h3", "", cfg.title + (t === today() ? "" : " · " + shortDate(t))); h.id = "sheet-title";
+  const f = el("form");
+  f.noValidate = true; // the app shows its own error text
+  let first, onSave;
+  if (kind === "review") {
+    const w = reviewWeek;
+    h.textContent = "Review · " + shortDate(w) + " – " + shortDate(addDays(w, 6));
+    const r = reviewFor(w) || {};
+    const mk = (id, ph, val) => {
+      const ta = el("textarea"); ta.id = id; ta.maxLength = NOTE_MAX; ta.placeholder = ph; ta.value = val || "";
+      ta.style.minHeight = "84px";
+      return ta;
+    };
+    const good = mk("rv-good", "e.g. Posted on time, painted twice", r.good);
+    const change = mk("rv-change", "e.g. Log learning before work, not at night", r.change);
+    f.append(field("What went well?", good), field("What will you change next week?", change));
+    first = good;
+    onSave = () => {
+      const g = good.value.trim().slice(0, NOTE_MAX), c = change.value.trim().slice(0, NOTE_MAX);
+      if (!state.reviews) state.reviews = {};
+      if (g || c) state.reviews[w] = { good: g, change: c }; else delete state.reviews[w];
+    };
+  } else if (kind.startsWith("note:")) {
+    const cat = kind.slice(5);
+    const ta = el("textarea"); ta.id = "note-text"; ta.maxLength = NOTE_MAX;
+    ta.placeholder = { health: "e.g. Knee hurt, skipped the run", art: "e.g. Sketched ideas for next piece",
+      content: "e.g. Reel got good saves", work: "e.g. Stuck on rigging, try again tomorrow" }[cat];
+    ta.value = (day(t).notes || {})[cat] || "";
+    const count = el("div", "count", ta.value.length + " / " + NOTE_MAX);
+    ta.addEventListener("input", () => { count.textContent = ta.value.length + " / " + NOTE_MAX; });
+    f.append(field("Note", ta), count);
+    first = ta;
+    onSave = () => setNote(t, cat, ta.value.trim().slice(0, NOTE_MAX));
+  } else if (kind === "art") {
+    const note = textInput("art-note", "e.g. Sunset study");
+    f.append(field("Title or note (optional)", note));
+    first = note;
+    onSave = () => dayForEdit(t).art = (day(t).art || []).concat({ id: newId(), note: note.value.trim() });
+  } else if (kind === "posts") {
+    const k = el("select"); k.id = "post-kind";
+    for (const x of ["Reel", "Carousel"]) k.append(el("option", "", x));
+    const note = textInput("post-note", "e.g. Process reel");
+    f.append(field("Type", k), field("Note (optional)", note));
+    first = k;
+    onSave = () => dayForEdit(t).posts = (day(t).posts || []).concat({ id: newId(), kind: k.value, note: note.value.trim() });
+  } else {
+    const min = el("input"); min.id = "work-min"; min.type = "number"; min.min = "1"; min.max = "720"; min.step = "1";
+    min.inputMode = "numeric"; min.placeholder = "e.g. 45";
+    const chips = el("div", "chips");
+    for (const m of [15, 30, 60, 90]) chips.append(btn("", "+" + m, () => {
+      min.value = String((Number(min.value) || 0) + m); err.textContent = "";
+    }, "Add " + m + " minutes"));
+    const note = textInput("work-note", "e.g. Blender geometry nodes");
+    f.append(field("Minutes", min), chips, field("What did you learn? (optional)", note));
+    first = min;
+    onSave = () => {
+      const m = Number(min.value);
+      if (!Number.isInteger(m) || m < 1 || m > 720) { err.textContent = "Enter whole minutes from 1 to 720."; min.focus(); return false; }
+      dayForEdit(t).work = (day(t).work || []).concat({ id: newId(), min: m, note: note.value.trim() });
+    };
+  }
+  if (kind.startsWith("note:") && (day(t).notes || {})[kind.slice(5)]) {
+    f.append(el("div", "count", "Clear the text and save to delete the note."));
+  }
+  const err = el("div", "err", formError); err.setAttribute("role", "alert");
+  const row = el("div", "row2");
+  const save_ = el("button", "primary", "Save"); save_.type = "submit";
+  row.append(btn("", "Cancel", closeSheet), save_);
+  f.append(err, row);
+  f.addEventListener("submit", ev => {
+    ev.preventDefault();
+    if (onSave() === false) return;
+    buzz(); save(); closeSheet(); render();
+  });
+  sh.append(el("div", "grab"), h, f);
+  root.append(back, sh);
+  first.focus();
+}
+
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && openForm) closeSheet(); });
+
+// ---------- Screen ----------
+function render() {
+  const now = today();
+  shownDay = now;
+  if (selDay > now) selDay = now;
+  const t = selDay, onToday = tab === "today";
+  document.getElementById("title").textContent = onToday ? dayTitle(t) : TITLES[tab];
+  document.getElementById("date").textContent =
+    parseDay(onToday ? t : now).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const pill = document.getElementById("left");
+  const thisWeek = weekStart(t) === weekStart(now);
+  pill.hidden = !onToday;
+  const left = daysLeft(now);
+  pill.textContent = !thisWeek ? "Week of " + shortDate(weekStart(t))
+    : left === 1 ? "Last day of week" : left + " days left in week";
+  document.getElementById("daynav").hidden = !onToday;
+  const pick = document.getElementById("pick");
+  pick.max = now; pick.value = t;
+  document.getElementById("next").disabled = t >= now;
+  document.getElementById("back").hidden = t === now;
+  const note = document.getElementById("pastnote");
+  note.hidden = !onToday || t === now;
+  note.textContent = "Editing " + shortDate(t) + ". Changes save to that day.";
+  const view = document.getElementById("view");
+  view.textContent = "";
+  if (tab === "today") {
+    const st = weekStats(t);
+    const sum = el("section", "card summary");
+    sum.setAttribute("aria-label", "This week");
+    const wh = Math.floor(st.workMin / 60), wm = st.workMin % 60;
+    sum.append(
+      ring("Active", st.active, TARGET.active, st.active + "/" + TARGET.active, COLOR.health),
+      ring("Eat", st.healthy, TARGET.healthy, st.healthy + "/" + TARGET.healthy, COLOR.health),
+      ring("Art", st.art, TARGET.art, st.art + "/" + TARGET.art, COLOR.art),
+      ring("Post", st.posts, TARGET.posts, st.posts + "/" + TARGET.posts, COLOR.content),
+      ring("Work", st.workMin, TARGET.workMin, (wh ? wh + "h" + (wm ? pad(wm) : "") : wm + "m") + "/6h", COLOR.work));
+    const prompt = t === now ? reviewPrompt() : null;
+    if (prompt) view.append(prompt);
+    view.append(sum, healthCard(t, st), artCard(t, st), contentCard(t, st), workCard(t, st));
+  } else {
+    const box = el("div", "empty");
+    if (tab === "history") {
+      view.append(historyView());
+    } else {
+      view.append(settingsView());
+    }
+  }
+  showNotice();
+}
+
+document.querySelectorAll("nav button").forEach(b => {
+  b.addEventListener("click", () => {
+    tab = b.dataset.tab;
+    confirmDel = null;
+    setMsg = null;
+    pendingImport = null;
+    closeSheet();
+    document.querySelectorAll("nav button").forEach(x => {
+      if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+    });
+    render();
+    window.scrollTo(0, 0);
+  });
+});
+
+document.getElementById("prev").addEventListener("click", () => selectDay(addDays(selDay, -1)));
+document.getElementById("next").addEventListener("click", () => selectDay(addDays(selDay, 1)));
+document.getElementById("back").addEventListener("click", () => selectDay(today()));
+document.getElementById("pick").addEventListener("change", ev => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) selectDay(ev.target.value);
+});
+
+// After midnight, move to the new day if you were on today.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || today() === shownDay) return;
+  if (selDay === shownDay) selDay = today();
+  closeSheet(); render();
+});
+
+render();
+
+// Offline support and install. Skipped when the file is opened straight from the PC.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+// Ask the browser not to clear this app's data when space runs low.
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+</script>
+</body>
+</html>
