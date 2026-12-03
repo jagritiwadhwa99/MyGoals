@@ -49,7 +49,8 @@ header .date { color: var(--mute); font-size: 14px; }
 .summary { flex-direction: row; justify-content: space-between; padding: 14px 6px; }
 .ring { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; text-align: center; }
 .ring .l { font-size: 12px; font-weight: 600; }
-.ring .v { font-size: 11px; color: var(--mute); white-space: nowrap; }
+.ring .v { font-size: 10px; color: var(--mute); white-space: nowrap; }
+.ring svg { width: 48px; height: 48px; }
 
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -6px 0; }
 .head .name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
@@ -58,7 +59,7 @@ header .date { color: var(--mute); font-size: 14px; }
 .done-tag { font-size: 13px; font-weight: 600; color: var(--c); }
 .plus { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--c); font-size: 22px; line-height: 1; }
 
-.ticks { display: flex; gap: 8px; }
+.ticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tick { flex: 1; min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); font-size: 13px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; }
 .tick[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: var(--on); font-weight: 600; }
@@ -253,7 +254,7 @@ nav button[aria-current="page"] { background: var(--card2); color: var(--ink); b
 // All data lives in this browser on this device, under one key.
 const STORE_KEY = "mygoals.v1";
 
-// log: { "YYYY-MM-DD": { steps, exercise, healthy: true/false,
+// log: { "YYYY-MM-DD": { steps, exercise, healthy, water: true/false,
 //   art: [{id, note}], posts: [{id, kind, note}], work: [{id, min, note}] } }
 function emptyState() {
   return { version: 2, log: {}, reviews: {} };
@@ -328,7 +329,7 @@ function cleanBackup(data) {
     const e = data.log[d];
     if (!DATE_RE.test(d) || !e || typeof e !== "object") continue;
     const out = {};
-    for (const k of ["steps", "exercise", "healthy"]) if (e[k] === true) out[k] = true;
+    for (const k of ["steps", "exercise", "healthy", "water"]) if (e[k] === true) out[k] = true;
     const art = (Array.isArray(e.art) ? e.art : []).filter(x => x && okId(x.id))
       .map(x => ({ id: x.id, note: str(x.note, 120) }));
     const posts = (Array.isArray(e.posts) ? e.posts : []).filter(x => x && okId(x.id))
@@ -495,7 +496,7 @@ const weekDays = s => { const m = weekStart(s); return [0, 1, 2, 3, 4, 5, 6].map
 const shortDate = s => parseDay(s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
 // ---------- Goals ----------
-const TARGET = { active: 5, healthy: 5, art: 1, posts: 1, workMin: 360 };
+const TARGET = { active: 5, healthy: 5, water: 5, art: 1, posts: 1, workMin: 360 };
 
 function day(s) {
   return state.log[s] || {};
@@ -507,11 +508,12 @@ function dayForEdit(s) {
 }
 
 function weekStats(s) {
-  const st = { active: 0, healthy: 0, art: 0, posts: 0, workMin: 0 };
+  const st = { active: 0, healthy: 0, water: 0, art: 0, posts: 0, workMin: 0 };
   for (const d of weekDays(s)) {
     const e = day(d);
     if (e.steps || e.exercise) st.active++;
     if (e.healthy) st.healthy++;
+    if (e.water) st.water++;
     st.art += (e.art || []).length;
     st.posts += (e.posts || []).length;
     st.workMin += (e.work || []).reduce((n, w) => n + w.min, 0);
@@ -710,6 +712,7 @@ function setNote(t, cat, text) {
 const GOALS = [
   { key: "active", name: "Active", long: "Active days", color: COLOR.health },
   { key: "healthy", name: "Eat", long: "Healthy eating", color: COLOR.health },
+  { key: "water", name: "Water", long: "3L water", color: COLOR.health },
   { key: "art", name: "Art", long: "Artwork", color: COLOR.art },
   { key: "posts", name: "Post", long: "Main feed post", color: COLOR.content },
   { key: "workMin", name: "Work", long: "AI learning", color: COLOR.work },
@@ -772,17 +775,17 @@ function openDay(d) {
 const metCount = st => GOALS.filter(g => st[g.key] >= TARGET[g.key]).length;
 const goalVal = (g, st) => g.key === "workMin"
   ? fmtMin(st.workMin).replace(" min", "") + " / 6 h"
-  : g.key === "active" || g.key === "healthy" ? (st[g.key] > 5 ? st[g.key] + " days" : st[g.key] + " / 5 days")
+  : ["active", "healthy", "water"].includes(g.key) ? (st[g.key] > 5 ? st[g.key] + " days" : st[g.key] + " / 5 days")
   : st[g.key] > TARGET[g.key] ? String(st[g.key]) : st[g.key] + " / " + TARGET[g.key];
 
 function bigRing(met) {
   const r = 40, c = 2 * Math.PI * r;
-  const s = svg("svg", { width: 100, height: 100, viewBox: "0 0 100 100", role: "img", "aria-label": met + " of 5 goals met" });
+  const s = svg("svg", { width: 100, height: 100, viewBox: "0 0 100 100", role: "img", "aria-label": met + " of " + GOALS.length + " goals met" });
   s.append(svg("circle", { cx: 50, cy: 50, r, fill: "none", stroke: "var(--bar)", "stroke-width": 10 }));
   if (met) s.append(svg("circle", { cx: 50, cy: 50, r, fill: "none", stroke: "var(--health)", "stroke-width": 10, "stroke-linecap": "round",
-    "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - met / 5)).toFixed(1), transform: "rotate(-90 50 50)" }));
+    "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - met / GOALS.length)).toFixed(1), transform: "rotate(-90 50 50)" }));
   const t1 = svg("text", { x: 50, y: 52, "text-anchor": "middle", fill: "var(--ink)", "font-size": 26, "font-weight": 700 });
-  t1.textContent = met + "/5";
+  t1.textContent = met + "/" + GOALS.length;
   const t2 = svg("text", { x: 50, y: 69, "text-anchor": "middle", fill: "var(--mute)", "font-size": 11 });
   t2.textContent = "goals met";
   s.append(t1, t2);
@@ -888,6 +891,7 @@ function weekView() {
     ["Steps", COLOR.health, e => e.steps ? 1 : 0, e => e.steps ? "done" : "not done"],
     ["Exercise", COLOR.health, e => e.exercise ? 1 : 0, e => e.exercise ? "done" : "not done"],
     ["Ate healthy", COLOR.health, e => e.healthy ? 1 : 0, e => e.healthy ? "done" : "not done"],
+    ["3L water", COLOR.health, e => e.water ? 1 : 0, e => e.water ? "done" : "not done"],
     ["Art", COLOR.art, e => (e.art || []).length ? 1 : 0, e => (e.art || []).length + " artwork"],
     ["Post", COLOR.content, e => (e.posts || []).length ? 1 : 0, e => (e.posts || []).length + " post"],
     ["Learning", COLOR.work, e => { const m = (e.work || []).reduce((n, x) => n + x.min, 0); return m ? Math.min(1, 0.3 + 0.7 * m / 120) : 0; },
@@ -971,6 +975,7 @@ function trendsView() {
   tiles.append(
     tile("Active days", COLOR.health, weekStreak("active"), "week"),
     tile("Healthy eating", COLOR.health, weekStreak("healthy"), "week"),
+    tile("3L water", COLOR.health, weekStreak("water"), "week"),
     tile("Artwork", COLOR.art, weekStreak("art"), "week"),
     tile("Main feed post", COLOR.content, weekStreak("posts"), "week"),
     tile("AI learning", COLOR.work, weekStreak("workMin"), "week"),
@@ -988,11 +993,11 @@ function trendsView() {
   const avg = done.length ? done.reduce((n, x) => n + metCount(x.st), 0) / done.length : null;
   const gh = el("div", "cardhead");
   gh.append(el("h2", "sub", "Goals met per week"));
-  if (avg !== null) gh.append(el("span", "hint", "avg " + avg.toFixed(1) + " / 5"));
+  if (avg !== null) gh.append(el("span", "hint", "avg " + avg.toFixed(1) + " / " + GOALS.length));
   gm.append(gh, vbars("met", weeks.map((w, i) => ({
     key: w, value: metCount(stats[i]), top: weeks.length <= 12 ? String(metCount(stats[i])) : "",
-    label: xlabel(w, i), cur: w === cur, aria: "Week of " + shortDate(w) + ": " + metCount(stats[i]) + " of 5 goals",
-  })), { height: 130, top: true, max: 5, line: avg, read: i => (i.cur ? "This week so far" : "Week of " + shortDate(i.key)) + ": " + i.value + " of 5 goals" }),
+    label: xlabel(w, i), cur: w === cur, aria: "Week of " + shortDate(w) + ": " + metCount(stats[i]) + " of " + GOALS.length + " goals",
+  })), { height: 130, top: true, max: GOALS.length, line: avg, read: i => (i.cur ? "This week so far" : "Week of " + shortDate(i.key)) + ": " + i.value + " of " + GOALS.length + " goals" }),
     el("div", "hint", (avg !== null ? "Dashed line: your average. " : "") + "Faded bar: this week so far."));
 
   // Hit rate by goal (finished weeks only)
@@ -1080,7 +1085,7 @@ function reviewPrompt() {
   card.style.setProperty("--c", COLOR.health);
   const st = weekStats(w), met = GOALS.filter(g => st[g.key] >= TARGET[g.key]).length;
   card.append(el("h2", "sub", w === weekStart(now) ? "Review this week" : "Review last week"),
-    el("p", "", met + " of 5 goals met. Take a minute to note what worked and what to change."),
+    el("p", "", met + " of " + GOALS.length + " goals met. Take a minute to note what worked and what to change."),
     btn("big-btn primary", "Write review", () => openReview(w)));
   return card;
 }
@@ -1088,10 +1093,10 @@ function reviewPrompt() {
 // ---------- Cards ----------
 function healthCard(t, st) {
   const card = el("section", "card");
-  cardHead(card, "Health", COLOR.health, st.active >= TARGET.active && st.healthy >= TARGET.healthy);
+  cardHead(card, "Health", COLOR.health, st.active >= TARGET.active && st.healthy >= TARGET.healthy && st.water >= TARGET.water);
   const ticks = el("div", "ticks");
   const e = day(t);
-  for (const [key, label] of [["steps", "10k steps"], ["exercise", "40 min exercise"], ["healthy", "Ate healthy"]]) {
+  for (const [key, label] of [["steps", "10k steps"], ["exercise", "40 min exercise"], ["healthy", "Ate healthy"], ["water", "3L water"]]) {
     const on = !!e[key];
     const b = btn("tick", "", () => {
       const ed = dayForEdit(t);
@@ -1114,7 +1119,9 @@ function healthCard(t, st) {
   const a = el("div"), h = el("div");
   a.append(stat("Active days", String(st.active), "/" + TARGET.active + more(st.active)), dayDots(x => x.steps || x.exercise, t, "Active"));
   h.append(stat("Healthy eating", String(st.healthy), "/" + TARGET.healthy + more(st.healthy)), dayDots(x => x.healthy, t, "Healthy eating"));
-  card.append(ticks, a, h);
+  const wt = el("div");
+  wt.append(stat("3L water", String(st.water), "/" + TARGET.water + more(st.water)), dayDots(x => x.water, t, "3L water"));
+  card.append(ticks, a, h, wt);
   card.append(noteRow("health", t));
   return card;
 }
@@ -1328,6 +1335,7 @@ function render() {
     sum.append(
       ring("Active", st.active, TARGET.active, st.active + "/" + TARGET.active, COLOR.health),
       ring("Eat", st.healthy, TARGET.healthy, st.healthy + "/" + TARGET.healthy, COLOR.health),
+      ring("Water", st.water, TARGET.water, st.water + "/" + TARGET.water, COLOR.health),
       ring("Art", st.art, TARGET.art, st.art + "/" + TARGET.art, COLOR.art),
       ring("Post", st.posts, TARGET.posts, st.posts + "/" + TARGET.posts, COLOR.content),
       ring("Work", st.workMin, TARGET.workMin, (wh ? wh + "h" + (wm ? pad(wm) : "") : wm + "m") + "/6h", COLOR.work));
