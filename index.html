@@ -187,6 +187,10 @@ button.day { cursor: pointer; }
 .rate .v { width: 76px; text-align: right; font-size: 13px; color: var(--mute); flex: none; }
 .cardhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .linkbtn { min-height: 36px; border: 0; background: none; color: var(--c); font-size: 13px; }
+.stepline { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.stepline b { font-size: 16px; }
+.stepline .m { color: var(--mute); font-size: 13px; }
+.tick .cnt { font-size: 11px; font-weight: 400; opacity: .85; }
 .list { margin: 0; padding: 0; list-style: none; }
 .list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .list .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -254,7 +258,7 @@ nav button[aria-current="page"] { background: var(--card2); color: var(--ink); b
 // All data lives in this browser on this device, under one key.
 const STORE_KEY = "mygoals.v1";
 
-// log: { "YYYY-MM-DD": { steps, exercise, healthy, water: true/false,
+// log: { "YYYY-MM-DD": { steps, exercise, healthy, water: true/false, stepCount: number,
 //   art: [{id, note}], posts: [{id, kind, note}], work: [{id, min, note}] } }
 function emptyState() {
   return { version: 2, log: {}, reviews: {} };
@@ -315,6 +319,7 @@ function writeMeta(m) {
 
 const NOTE_CATS = ["health", "art", "content", "work"];
 const NOTE_MAX = 300;
+const STEP_GOAL = 10000, STEP_MAX = 150000;
 const daysText = n => n + (n === 1 ? " day" : " days");
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
@@ -330,6 +335,7 @@ function cleanBackup(data) {
     if (!DATE_RE.test(d) || !e || typeof e !== "object") continue;
     const out = {};
     for (const k of ["steps", "exercise", "healthy", "water"]) if (e[k] === true) out[k] = true;
+    if (Number.isInteger(e.stepCount) && e.stepCount >= 0 && e.stepCount <= STEP_MAX) out.stepCount = e.stepCount;
     const art = (Array.isArray(e.art) ? e.art : []).filter(x => x && okId(x.id))
       .map(x => ({ id: x.id, note: str(x.note, 120) }));
     const posts = (Array.isArray(e.posts) ? e.posts : []).filter(x => x && okId(x.id))
@@ -806,7 +812,10 @@ function vbars(id, items, opt) {
   }
   const readout = el("div", "readout");
   readout.setAttribute("aria-live", "polite");
-  if (!items.some(i => i.key === barSel[id])) barSel[id] = items.length ? items[items.length - 1].key : null;
+  if (!items.some(i => i.key === barSel[id])) {
+    const withData = items.filter(i => i.value > 0);
+    barSel[id] = withData.length ? withData[withData.length - 1].key : items.length ? items[items.length - 1].key : null;
+  }
   const show = i => { readout.textContent = opt.read ? opt.read(i) : ""; };
   items.forEach(i => {
     const col = btn("col" + (i.cur ? " cur" : "") + (opt.read && i.key === barSel[id] ? " sel" : ""), "", () => {
@@ -921,6 +930,23 @@ function weekView() {
     return { key: d, value: m, top: m ? String(m) : "", label: ["M", "T", "W", "T", "F", "S", "S"][i], aria: shortDate(d) + ": " + fmtMin(m) };
   }), { height: 120, top: true, max: 60 }));
 
+  // Steps per day
+  const sp = el("section", "card");
+  sp.style.setProperty("--c", COLOR.health);
+  const counts = days.map(d => day(d).stepCount).filter(Number.isInteger);
+  const sh = el("div", "cardhead");
+  sh.append(el("h2", "sub", "Steps per day"));
+  if (counts.length) sh.append(el("span", "hint", "avg " + Math.round(counts.reduce((a, b) => a + b, 0) / counts.length).toLocaleString()));
+  sp.append(sh);
+  if (!counts.length) sp.append(el("div", "hint", "Add your step count on Today to see it here."));
+  else sp.append(vbars("steps", days.map((d, i) => {
+    const n = day(d).stepCount;
+    return { key: d, value: Number.isInteger(n) ? n : 0, label: ["M", "T", "W", "T", "F", "S", "S"][i],
+      top: Number.isInteger(n) ? (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n)) : "",
+      aria: shortDate(d) + ": " + (Number.isInteger(n) ? n.toLocaleString() + " steps" : "no count") };
+  }), { height: 130, top: true, max: STEP_GOAL * 1.1, line: STEP_GOAL, lineLabel: "10k",
+    read: i => shortDate(i.key) + ": " + (Number.isInteger(day(i.key).stepCount) ? i.value.toLocaleString() + " steps" : "no count") }));
+
   // Review
   const rv = el("section", "card");
   rv.style.setProperty("--c", COLOR.health);
@@ -944,7 +970,7 @@ function weekView() {
   const noted = days.filter(d => day(d).notes).length;
   if (noted) rv.append(el("div", "hint", noted + (noted === 1 ? " day" : " days") + " with daily notes this week"));
 
-  wrap.append(nav, score, gp, dd, lp, rv);
+  wrap.append(nav, score, gp, dd, lp, sp, rv);
   return wrap;
 }
 
@@ -1113,15 +1139,26 @@ function healthCard(t, st) {
       icon.append(svg("circle", { cx: 10, cy: 10, r: 8.5, fill: "none", stroke: "var(--mute)", "stroke-width": 2 }));
     }
     b.append(icon, el("span", "", label));
+    if (key === "steps" && Number.isInteger(e.stepCount)) b.append(el("span", "cnt", e.stepCount.toLocaleString() + " steps"));
     ticks.append(b);
   }
   const more = n => n >= 5 ? " · done" : " · " + (5 - n) + " more";
   const a = el("div"), h = el("div");
   a.append(stat("Active days", String(st.active), "/" + TARGET.active + more(st.active)), dayDots(x => x.steps || x.exercise, t, "Active"));
   h.append(stat("Healthy eating", String(st.healthy), "/" + TARGET.healthy + more(st.healthy)), dayDots(x => x.healthy, t, "Healthy eating"));
+  const sc = el("div", "stepline");
+  if (Number.isInteger(e.stepCount)) {
+    const left = el("span"), n = e.stepCount;
+    left.append(el("span", "m", "Step count "), el("b", "", n.toLocaleString()),
+      el("span", "m", n >= STEP_GOAL ? " · goal met" : " · " + (STEP_GOAL - n).toLocaleString() + " to go"));
+    sc.append(left, btn("linkbtn", "Edit", () => openSheet("steps"), "Edit step count"));
+  } else {
+    sc.append(btn("note-add", "+ Add step count", () => openSheet("steps")));
+  }
+  sc.style.setProperty("--c", COLOR.health);
   const wt = el("div");
   wt.append(stat("3L water", String(st.water), "/" + TARGET.water + more(st.water)), dayDots(x => x.water, t, "3L water"));
-  card.append(ticks, a, h, wt);
+  card.append(ticks, sc, a, h, wt);
   card.append(noteRow("health", t));
   return card;
 }
@@ -1191,6 +1228,7 @@ const SHEET = {
   "note:content": { title: "Content note", color: COLOR.content },
   "note:work": { title: "Work note", color: COLOR.work },
   review: { title: "Weekly review", color: COLOR.health },
+  steps: { title: "Step count", color: COLOR.health },
 };
 
 function openSheet(kind) { openForm = kind; formError = ""; renderSheet(); }
@@ -1225,7 +1263,26 @@ function renderSheet() {
   const f = el("form");
   f.noValidate = true; // the app shows its own error text
   let first, onSave;
-  if (kind === "review") {
+  if (kind === "steps") {
+    const inp = el("input"); inp.id = "step-count"; inp.type = "number"; inp.min = "0"; inp.max = String(STEP_MAX);
+    inp.step = "1"; inp.inputMode = "numeric"; inp.placeholder = "e.g. 8500";
+    const had = Number.isInteger(day(t).stepCount);
+    if (had) inp.value = String(day(t).stepCount);
+    f.append(field("Steps for " + (t === today() ? "today" : shortDate(t)), inp),
+      el("div", "count", "10,000 or more ticks 10k steps. " + (had ? "Clear the box and save to remove the count." : "")));
+    first = inp;
+    onSave = () => {
+      const raw = inp.value.trim();
+      const e = dayForEdit(t);
+      if (raw === "") { delete e.stepCount; if (!Object.keys(e).length) delete state.log[t]; return; }
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 0 || n > STEP_MAX) {
+        err.textContent = "Enter a whole number from 0 to " + STEP_MAX.toLocaleString() + "."; inp.focus(); return false;
+      }
+      e.stepCount = n;
+      if (n >= STEP_GOAL) e.steps = true; else delete e.steps;
+    };
+  } else if (kind === "review") {
     const w = reviewWeek;
     h.textContent = "Review · " + shortDate(w) + " – " + shortDate(addDays(w, 6));
     const r = reviewFor(w) || {};
